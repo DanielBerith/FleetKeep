@@ -180,6 +180,31 @@ curl "http://localhost:5093/api/audit?entityType=Vehicle&entityId=4"
 | POST | `/api/status-updates` | Update every status now |
 | GET | `/api/audit` | Audit entries (`entityType`, `entityId`, `action`, `actor`, `from`, `to`, paging) |
 
+Errors use problem details:
+
+- `400` for invalid input, with field errors, and for unreadable bodies or query values.
+- `404` for unknown records.
+- `409` for invalid status changes, with a `code`, and for duplicates and stale updates.
+- `422` for broken business rules, with a `code` such as `odometer_backwards`, `plan_not_followed` or
+  `renewal_not_later`.
+
+## Project layout
+
+```
+src/
+  domain/          Service intervals, vehicle checks and statuses, odometer rules, costs
+  application/     Use cases, request validation, paging, DTOs, repository ports
+  infrastructure/  Drizzle schema and repositories, change tracking with audit, events, daily job, seed data
+  api/             Fastify routes, error mapping, settings, server start-up
+drizzle/           Generated SQL migrations
+test/
+  unit/            Domain and validation rules, no database
+  integration/     The HTTP API against an in-memory SQLite database, including concurrent requests
+```
+
+The calculations live in plain functions and classes without database access. Routes only read the request
+and call an application service. Times come from a `Clock`, so tests use a manual clock.
+
 ## License
 
-MIT. See [LICENSE](LICENSE).
+Released under the MIT License. See [LICENSE](LICENSE).
